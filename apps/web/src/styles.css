@@ -457,7 +457,7 @@ button.pm-bar:hover { border-color: var(--hair); }
 .pm-of { font-size: 11px; text-align: right; }
 .pm-share { white-space: pre-wrap; font-size: 11.5px; background: var(--field); border: 1px solid var(--hair-2); padding: 10px; margin: 0 0 10px; color: var(--ink-dim); }
 .proof-old { color: var(--amber); font-weight: 500; }
-.proof-stale { color: var(--red); font-weight: 500; }
+.proof-stale { color: var(--amber); font-weight: 500; }
 @media (max-width: 520px) {
   .pm-level { font-size: 26px; min-width: 0; }
   .pm-big b { font-size: 28px; }
