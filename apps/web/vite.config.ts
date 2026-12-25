@@ -22,6 +22,8 @@ export default defineConfig({
   preview: { port: 4173, proxy: nadoProxy },
   build: {
     target: 'es2022',
+    // main app ~630 kB, 3D engine ~545 kB (loaded separately): warn only if they grow past this
+    chunkSizeWarningLimit: 700,
     sourcemap: true,
     rollupOptions: {
       output: {
