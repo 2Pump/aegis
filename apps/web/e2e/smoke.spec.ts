@@ -674,6 +674,28 @@ async function serveMe(page: Page, me: Record<string, unknown>) {
   await page.route('**/api/v1/auth/me', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(me) }));
 }
 
+test('Free mode: no Sign in, no plans link, no Alerts tab, nothing locked; a signed-in account still sees its button', async ({ page }) => {
+  // FREE_MODE=1 with PAYWALL=1 still set: the server reports paywall off and hold on
+  await serveMe(page, { configured: true, paywall: false, hold: true, signedIn: false, access: 'free' });
+  await page.goto('/pressure');
+  await expect(page.getByTestId('footer')).toBeVisible();
+  await expect(page.getByTestId('nav-signin')).toHaveCount(0);
+  await expect(page.getByTestId('nav-alerts')).toHaveCount(0);
+  await expect(page.getByTestId('footer').getByRole('link', { name: 'plans' })).toHaveCount(0);
+  await expect(page.getByText('Subscribers only')).toHaveCount(0);
+  await page.unroute('**/api/v1/auth/me');
+  await serveMe(page, { configured: true, paywall: false, hold: true, signedIn: true, email: 'me@x.co', access: 'free', alerts: false });
+  await page.reload();
+  await expect(page.getByTestId('nav-account')).toBeVisible();
+  // free mode off again: everything comes back
+  await page.unroute('**/api/v1/auth/me');
+  await serveMe(page, { configured: true, paywall: false, signedIn: false, access: 'free' });
+  await page.reload();
+  await expect(page.getByTestId('nav-signin')).toBeVisible();
+  await expect(page.getByTestId('nav-alerts')).toBeVisible();
+  await expect(page.getByTestId('footer').getByRole('link', { name: 'plans' })).toBeVisible();
+});
+
 test('Paywall on, no plan: the address field stays free; Well, Pressure, Intel and Scan are locked and their data is never requested', async ({ page }) => {
   await serveMe(page, { configured: true, paywall: true, signedIn: false, access: 'free' });
   const dataCalls: string[] = [];

@@ -9,6 +9,8 @@
  * Off = GET /auth/me says {configured:false} and the site shows no sign-in at all.
  *
  * The paywall is OFF unless PAYWALL=1 — and it can only be on while accounts are on (nobody could unlock it otherwise).
+ * FREE_MODE=1 puts paid access on hold: the paywall stays off even with PAYWALL=1 set, the site hides sign-in and plans,
+ * and renewal reminders stop. Accounts, payments, alerts, API keys and webhooks keep working underneath; remove it to restore.
  *   COMP_EMAILS (optional)                        comma-separated emails with complimentary Desk access (the owner)
  *
  * Payments (docs/BILLING.md) are OFF unless accounts are on and these exist:
@@ -83,7 +85,8 @@ export function makeAccounts(env: NodeJS.ProcessEnv = process.env, extra: Pick<A
   const kv = upstashKv({ url, token });
   const mail = resendMailer({ apiKey: resend, from: env.MAIL_FROM || `${BRAND.display} <signin@phrourax.com>` });
   const comp = parseComp(env.COMP_EMAILS);
-  const paywall = env.PAYWALL === '1';
+  const hold = env.FREE_MODE === '1';
+  const paywall = env.PAYWALL === '1' && !hold;
   const now = () => Date.now();
   const log = (m: string) => console.error(m);
   const npKey = env.NOWPAYMENTS_API_KEY;
@@ -104,10 +107,10 @@ export function makeAccounts(env: NodeJS.ProcessEnv = process.env, extra: Pick<A
     },
     accessOf: async (uid) => effectiveAccess(await loadUser(kv, uid), now(), comp),
     kv,
-    handler: makeAccountsHandler({ kv, mail, secret, now, comp, paywall, billing: billingOn, alerts: alertsOn ? (alertsLive ? 'live' : 'owner') : 'off', webhooks: env.WEBHOOKS_ENABLED === '1' && !!env.WEBHOOKS_STORE_KEY && !!env.BLOB_READ_WRITE_TOKEN, log }),
+    handler: makeAccountsHandler({ kv, mail, secret, now, comp, paywall, hold, billing: billingOn, alerts: alertsOn ? (alertsLive ? 'live' : 'owner') : 'off', webhooks: env.WEBHOOKS_ENABLED === '1' && !!env.WEBHOOKS_STORE_KEY && !!env.BLOB_READ_WRITE_TOKEN, log }),
     alerts: alertsOn ? makeAlertsHandler({ kv, secret, now, comp, botToken: botToken!, live: alertsLive, fixtures: extra.fixtures, read: extra.read, log }) : alertsOff,
     billing: billingOn
-      ? makeBillingHandler({ kv, mail, secret, now, apiKey: npKey!, ipnSecret: npIpn!, cronSecret: env.CRON_SECRET, sandbox: env.NOWPAYMENTS_SANDBOX === '1', log })
+      ? makeBillingHandler({ kv, mail, secret, now, quiet: hold, apiKey: npKey!, ipnSecret: npIpn!, cronSecret: env.CRON_SECRET, sandbox: env.NOWPAYMENTS_SANDBOX === '1', log })
       : billingOff,
     on: true,
     paywall,

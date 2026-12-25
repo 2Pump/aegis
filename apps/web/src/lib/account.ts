@@ -10,6 +10,8 @@ export interface Me {
   configured: boolean;
   /** PAYWALL=1 on the server: paid pages need a plan */
   paywall?: boolean;
+  /** FREE_MODE=1 on the server: everything is free; sign-in and plans are hidden (but still work) */
+  hold?: boolean;
   signedIn: boolean;
   /** complimentary access (counts as Desk) */
   comp?: boolean;
@@ -98,3 +100,6 @@ export async function startCheckout(plan: 'pro' | 'desk'): Promise<string> {
   window.location.assign(r.data.url);
   return '';
 }
+
+/** Free mode (FREE_MODE=1): hide sign-in, plans and the Alerts tab from visitors. Accounts keep working (/signin still answers). */
+export const isHold = (s: MeState): boolean => s.status === 'ok' && s.me.hold === true;

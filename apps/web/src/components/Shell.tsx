@@ -10,7 +10,7 @@ import { ENV } from '../lib/env';
 import { RulesContent } from './RulesContent';
 import { AccountButton } from '../pages/Account';
 import { LockIcon, SubscribeButton } from './Paywall';
-import { gateOf, useMe } from '../lib/account';
+import { gateOf, isHold, useMe } from '../lib/account';
 
 /**
  * The rules live in ONE place: the drawer. It opens over whatever page you are on and is part of the address
@@ -55,6 +55,8 @@ export function Shell() {
   const meState = useMe();
   const lock = gateOf(meState) === 'locked' ? <LockIcon /> : null;
   const alertsOn = meState.status === 'ok' && meState.me.alerts === true;
+  // free mode hides the Alerts tab (alerts need an account), unless this visitor already has alerts open to them
+  const showAlerts = !isHold(meState) || alertsOn;
   return (
     <div className="shell">
       <header className="topbar">
@@ -70,9 +72,11 @@ export function Shell() {
           <NavLink to="/pressure">Pressure{lock}</NavLink>
           <NavLink to="/intel">Intel{lock}</NavLink>
           <NavLink to="/census">Scan{lock}</NavLink>
-          <NavLink to="/watch" aria-label={alertsOn ? 'Alerts' : 'Alerts, coming soon'} data-testid="nav-alerts">
-            Alerts{alertsOn ? null : <span className="nav-soon" aria-hidden>SOON</span>}
-          </NavLink>
+          {showAlerts ? (
+            <NavLink to="/watch" aria-label={alertsOn ? 'Alerts' : 'Alerts, coming soon'} data-testid="nav-alerts">
+              Alerts{alertsOn ? null : <span className="nav-soon" aria-hidden>SOON</span>}
+            </NavLink>
+          ) : null}
           <NavLink to="/calibration">Checks</NavLink>
           <button className="pill-btn" onClick={() => setDrawer(true)} data-testid="rules-drawer-btn">Rules</button>
         </nav>
@@ -113,6 +117,7 @@ function MyWalletButton() {
 }
 
 function Footer() {
+  const hold = isHold(useMe());
   const { head, error } = useChainHead();
   const now = useNow();
   const rpcs = ENV.inkRpc.split(/[\s,]+/).filter(Boolean);
@@ -141,8 +146,12 @@ function Footer() {
       <span>read-only, not a broker</span>
       <span className="sep">·</span>
       <Link to={RULES_LINK}>rules</Link>
-      <span className="sep">·</span>
-      <Link to="/pricing">plans</Link>
+      {hold ? null : (
+        <>
+          <span className="sep">·</span>
+          <Link to="/pricing">plans</Link>
+        </>
+      )}
       <span className="sep">·</span>
       <Link to="/terms">terms</Link>
       <span className="sep">·</span>

@@ -202,6 +202,8 @@ export function AccountPage() {
 export function AccountButton() {
   const me = useMe();
   if (me.status !== 'ok' || !me.me.configured) return null;
+  // free mode: no Sign in button (someone already signed in still sees their account)
+  if (!me.me.signedIn && me.me.hold) return null;
   if (!me.me.signedIn) {
     return <Link className="pill-btn" to="/signin" data-testid="nav-signin">Sign in</Link>;
   }

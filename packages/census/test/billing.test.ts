@@ -126,3 +126,18 @@ describe('billing', () => {
     expect(BILLING.REMIND_DAYS).toEqual([3, 0]);
   });
 });
+
+describe('free mode (FREE_MODE=1)', () => {
+  it('the account answer says hold, the paywall is off, and renewal reminders stop while payments keep working', async () => {
+    const { meBody } = await import('../src/accounts/index.js');
+    expect(meBody(null, 0, { paywall: false, hold: true })).toMatchObject({ configured: true, paywall: false, hold: true, signedIn: false });
+    expect(meBody(null, 0, { paywall: true })).toMatchObject({ paywall: true, hold: false });
+    const kv = memoryKv(() => 0);
+    const quiet = makeBillingHandler({ kv, mail: { send: async () => {} } as never, secret: Buffer.alloc(32, 1), now: () => 0, apiKey: 'k', ipnSecret: 'i', cronSecret: 'cron', quiet: true });
+    const r = await quiet({ method: 'GET', path: '/billing/remind', ip: 'cron', headers: { authorization: 'Bearer cron' } });
+    expect(r.status).toBe(200);
+    expect(r.body).toMatchObject({ sent: 0, skipped: expect.stringContaining('free mode') });
+    // still cron-only
+    expect((await quiet({ method: 'GET', path: '/billing/remind', ip: 'x', headers: {} })).status).toBe(401);
+  });
+});

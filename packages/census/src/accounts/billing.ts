@@ -34,6 +34,8 @@ export const BILLING = {
 } as const;
 
 export interface BillingDeps {
+  /** FREE_MODE=1: no renewal reminders (nobody needs to renew while everything is free); payments still work */
+  quiet?: boolean;
   kv: Kv;
   mail: Mailer;
   secret: Buffer;
@@ -185,6 +187,7 @@ export function makeBillingHandler(d: BillingDeps) {
 
   async function remind(req: AuthRequest): Promise<AuthResponse> {
     if (!d.cronSecret || h1(req.headers.authorization) !== `Bearer ${d.cronSecret}`) return err(401, 'UNAUTHORIZED', 'Cron only.');
+    if (d.quiet) return json(200, { sent: 0, skipped: 'free mode: no renewal reminders' });
     const raw = await d.kv.get(SUBS_KEY);
     const ids: string[] = raw ? (JSON.parse(raw) as string[]) : [];
     const now = d.now();
