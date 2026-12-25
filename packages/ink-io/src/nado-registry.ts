@@ -10,7 +10,7 @@
 import type { Abi, Address } from 'viem';
 
 export const NADO_SDK_COMMIT = '7a326cb';
-export const NADO_PRODUCTS_FETCHED = '2026-09-28';
+export const NADO_PRODUCTS_FETCHED = '2026-12-25';
 
 export const NADO_CONTRACTS = {
   querier: '0x68798229F88251b31D534733D6C4098318c9dff8',
@@ -45,6 +45,9 @@ const RAW: readonly P[] = [
   [168, 'ZHIPU-PERP', 'perp'], [170, 'CRCL-PERP', 'perp'], [172, 'EIGEN-PERP', 'perp'], [174, 'NBIS-PERP', 'perp'], [176, 'HIMS-PERP', 'perp'],
   [178, 'LLY-PERP', 'perp'], [180, 'ORCL-PERP', 'perp'], [182, 'SKHY-PERP', 'perp'], [184, 'ANSEM-PERP', 'perp'], [186, 'CASHCAT-PERP', 'perp'],
   [188, 'PONS-PERP', 'perp'],
+  [189, 'kHYPE', 'spot'], // added 2026-12-25 by scripts/sync-registries.ts
+  [192, 'ANTHROPIC-PERP', 'perp'], // added 2026-12-25 by scripts/sync-registries.ts
+  [194, 'SOXL-PERP', 'perp'], // added 2026-12-25 by scripts/sync-registries.ts
 ];
 
 /** The NLP vault share's spot product id (see the header). */
