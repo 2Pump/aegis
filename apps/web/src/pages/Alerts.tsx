@@ -9,7 +9,7 @@ import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { DIRECTIONS } from '@aegis/pose';
 import { Panel } from '../components/bits';
-import { useMe } from '../lib/account';
+import { isHold, useMe } from '../lib/account';
 import { LEVEL_COLOR, LEVEL_LABEL, alertsPost, fetchAlerts, type AlertWatch, type AlertsMe } from '../lib/alerts';
 
 const ALERT_COMMANDS: Array<[string, string]> = [
@@ -34,6 +34,7 @@ const ago = (ms: number) => {
 export function AlertsPage() {
   const me = useMe();
   const on = me.status === 'ok' && me.me.alerts === true;
+  const hold = isHold(me);
   return (
     <div className="stack alerts-page" data-testid="alerts-page" data-live={on ? 'yes' : 'no'}>
       <h2 className="page">Alerts</h2>
@@ -43,7 +44,10 @@ export function AlertsPage() {
           COMING SOON · BUILT AND TESTED — Telegram alerts are not accepting sign-ups yet. No bot is currently available to message.
         </div>
       ) : null}
-      {on && !me.me.signedIn ? (
+      {on && hold && !me.me.signedIn ? (
+        <div className="banner" data-testid="alerts-paused" role="status">PAUSED — Telegram alerts need an account, and new sign-ups are on hold while PHROURAX is free to use. Everything else on the site is open.</div>
+      ) : null}
+      {on && !hold && !me.me.signedIn ? (
         <Panel title="Telegram alerts — Pro and Desk" rail="var(--cyan)" testId="alerts-signedout">
           <p>Get a Telegram message when a wallet you watch moves toward liquidation, crosses a line you set, or would be liquidated by a move you name. Pro watches 10 wallets, Desk 100.</p>
           <div className="row" style={{ gap: 8, flexWrap: 'wrap' }}>
@@ -52,13 +56,13 @@ export function AlertsPage() {
           </div>
         </Panel>
       ) : null}
-      {on && me.me.signedIn ? <Manage /> : null}
+      {on && me.me.signedIn ? <Manage hold={hold} /> : null}
       <About />
     </div>
   );
 }
 
-function Manage() {
+function Manage({ hold }: { hold: boolean }) {
   const [a, setA] = useState<AlertsMe | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -81,6 +85,9 @@ function Manage() {
 
   if (!a) return <div className="dim">Loading your alerts…</div>;
   if (!a.enabled) return null;
+  if (!a.limit && hold) {
+    return <div className="banner" data-testid="alerts-paused" role="status">PAUSED — Telegram alerts need an account, and new sign-ups are on hold while PHROURAX is free to use. Everything else on the site is open.</div>;
+  }
   if (!a.limit) {
     return (
       <Panel title="Telegram alerts — Pro and Desk" rail="var(--amber)" testId="alerts-needs-plan">

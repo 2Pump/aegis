@@ -7,7 +7,7 @@ import { WELL_ON, WELL_PREVIEW, useCensus } from '../lib/census';
 import { verificationText } from '../lib/verification';
 import { useNow } from '../lib/hulls';
 import { Panel } from '../components/bits';
-import { useMe } from '../lib/account';
+import { isHold, useMe } from '../lib/account';
 
 export function CensusPage() {
   const census = useCensus();
@@ -56,6 +56,8 @@ const API_ENDPOINTS: Array<[string, string]> = [
 export function DevelopersPage() {
   const me = useMe();
   const paywall = me.status === 'ok' && me.me.paywall === true;
+  // free mode: every read endpoint is open; keys and webhooks need a Desk account, and sign-ups are on hold
+  const hold = isHold(me);
   return (
     <div className="stack" data-testid="developers-page">
       <h2 className="page">Developers</h2>
@@ -90,7 +92,7 @@ curl -H "Authorization: Bearer phx_…" https://phrourax.com/api/v1/stress
       <Panel title="Rules of use" rail="var(--slate)">
         <ul className="dim">
           <li>Rate limits per minute — per API key when you send one, otherwise per IP: aggregates 120 · one wallet 30 · live wallet scenario 6. Responses carry RateLimit headers; 429 carries Retry-After. Aggregates are cached for 60 s.</li>
-          <li>API keys (Desk): up to 5 per account, made and revoked on the Account page, shown once. A revoked key stops working within about 30 seconds; an unknown or revoked key answers 401, a key whose Desk plan has ended answers 402. Keep keys server-side — never in a web page or public code.</li>
+          {hold ? null : <li>API keys (Desk): up to 5 per account, made and revoked on the Account page, shown once. A revoked key stops working within about 30 seconds; an unknown or revoked key answers 401, a key whose Desk plan has ended answers 402. Keep keys server-side — never in a web page or public code.</li>}
           <li>Errors: <span className="mono">{'{ "error": { "code", "status", "message" } }'}</span> — codes are listed in the OpenAPI file.</li>
           <li>Privacy: no endpoint lists wallets or ranks them by closeness to liquidation; no balances, health factors or liquidation prices; small counts are suppressed. Ranges are bounded (90 days) and paged (100 per page).</li>
           <li>Versioning: fields are only added within v1. A breaking change becomes /api/v2, and v1 keeps working for at least 90 days after notice.</li>
@@ -98,7 +100,9 @@ curl -H "Authorization: Bearer phx_…" https://phrourax.com/api/v1/stress
         </ul>
       </Panel>
       <Panel title="Webhooks" rail="var(--slate)">
-        {me.status === 'ok' && me.me.webhooks ? (
+        {hold ? (
+          <div className="banner" data-testid="webhooks-paused">PAUSED — webhooks need a Desk account, and new sign-ups are on hold while PHROURAX is free to use. Every read endpoint above is open, no key needed.</div>
+        ) : me.status === 'ok' && me.me.webhooks ? (
           <div className="stack" style={{ gap: 8 }} data-testid="webhooks-live">
             <p className="dim" style={{ margin: 0 }}>
               Signed HTTPS POSTs of Phrourax events to an endpoint you own — wallet risk changes for up to 10 wallets per endpoint, liquidations, oracle problems, parameter changes, Ink Stress Level, cascades, failed checks. Desk: up to 5 endpoints per account. Delivered every ~10 minutes, retried with backoff, never balances.

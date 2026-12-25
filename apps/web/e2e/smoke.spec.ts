@@ -683,6 +683,18 @@ test('Free mode: no Sign in, no plans link, no Alerts tab, nothing locked; a sig
   await expect(page.getByTestId('nav-alerts')).toHaveCount(0);
   await expect(page.getByTestId('footer').getByRole('link', { name: 'plans' })).toHaveCount(0);
   await expect(page.getByText('Subscribers only')).toHaveCount(0);
+  // alerts are live for everyone, yet the tab stays hidden and the page itself offers no sign-in or plans
+  await page.unroute('**/api/v1/auth/me');
+  await serveMe(page, { configured: true, paywall: false, hold: true, alerts: true, signedIn: false, access: 'free' });
+  await page.reload();
+  await expect(page.getByTestId('footer')).toBeVisible();
+  await expect(page.getByTestId('nav-alerts')).toHaveCount(0);
+  await page.goto('/watch');
+  await expect(page.getByTestId('alerts-paused')).toBeVisible();
+  await expect(page.getByTestId('alerts-page').getByRole('link', { name: /See plans|Sign in/ })).toHaveCount(0);
+  await page.goto('/developers');
+  await expect(page.getByTestId('webhooks-paused')).toBeVisible();
+  await expect(page.getByText('API keys (Desk)')).toHaveCount(0);
   await page.unroute('**/api/v1/auth/me');
   await serveMe(page, { configured: true, paywall: false, hold: true, signedIn: true, email: 'me@x.co', access: 'free', alerts: false });
   await page.reload();

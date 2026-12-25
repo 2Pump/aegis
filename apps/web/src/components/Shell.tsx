@@ -55,8 +55,8 @@ export function Shell() {
   const meState = useMe();
   const lock = gateOf(meState) === 'locked' ? <LockIcon /> : null;
   const alertsOn = meState.status === 'ok' && meState.me.alerts === true;
-  // free mode hides the Alerts tab (alerts need an account), unless this visitor already has alerts open to them
-  const showAlerts = !isHold(meState) || alertsOn;
+  // free mode hides the Alerts tab (alerts need an account and sign-ups are on hold); a signed-in account keeps it
+  const showAlerts = !isHold(meState) || (alertsOn && meState.status === 'ok' && meState.me.signedIn);
   return (
     <div className="shell">
       <header className="topbar">

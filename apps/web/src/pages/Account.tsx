@@ -185,14 +185,14 @@ export function AccountPage() {
           </div>
         ) : null}
         <div className="row" style={{ marginTop: 14, gap: 8, flexWrap: 'wrap' }}>
-          {!m.comp && m.billing ? <Link className="pill-btn solid" to="/pricing" data-testid="account-renew">{m.access === 'free' ? 'Choose a plan' : 'Renew or change plan'}</Link> : null}
+          {!m.comp && m.billing && !m.hold ? <Link className="pill-btn solid" to="/pricing" data-testid="account-renew">{m.access === 'free' ? 'Choose a plan' : 'Renew or change plan'}</Link> : null}
           <button className="pill-btn" onClick={() => void signOut(false)} disabled={busy} data-testid="signout">Sign out</button>
           <button className="pill-btn" onClick={() => void signOut(true)} disabled={busy} data-testid="signout-everywhere">Sign out on every device</button>
         </div>
       </Panel>
       <ApiKeys />
       <div className="faint mono" style={{ fontSize: 11 }}>
-        <Link to="/pricing">See plans</Link> · {BRAND.display} is read-only and never connects to your wallet.
+        {me.status === 'ok' && me.me.hold ? null : <><Link to="/pricing">See plans</Link> · </>}{BRAND.display} is read-only and never connects to your wallet.
       </div>
     </div>
   );
