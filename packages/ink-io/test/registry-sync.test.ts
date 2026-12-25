@@ -8,10 +8,12 @@ const map = (rows: Array<[number, string, 'spot' | 'perp']>) => new Map(rows.map
 
 describe('Nado market list', () => {
   it('a new listing is an addition; the NLP share (not in Nado’s list) is kept, not "removed"', () => {
+    // an id no registry can hold yet (the registry grows as markets are listed)
+    const next = Math.max(...NADO_PRODUCTS.keys()) + 1000;
     const upstream = new Map([...NADO_PRODUCTS].filter(([id]) => id !== 11));
-    upstream.set(192, { symbol: 'NEWA-PERP', type: 'perp' });
+    upstream.set(next, { symbol: 'NEWA-PERP', type: 'perp' });
     const d = diffNado(NADO_PRODUCTS, upstream, new Set([11]));
-    expect(d.added).toEqual([{ id: 192, symbol: 'NEWA-PERP', type: 'perp' }]);
+    expect(d.added).toEqual([{ id: next, symbol: 'NEWA-PERP', type: 'perp' }]);
     expect(needsReview(d)).toBe(false);
   });
 
@@ -25,10 +27,10 @@ describe('Nado market list', () => {
 
   it('new products are appended to the real registry file, dated, and it still reads back', () => {
     const file = readFileSync(new URL('../src/nado-registry.ts', import.meta.url), 'utf8');
-    const out = appendNadoProducts(file, [{ id: 192, symbol: 'NEWA-PERP', type: 'perp' }, { id: 194, symbol: 'NEWB-PERP', type: 'perp' }], '2026-12-25');
-    expect(out).toContain("  [192, 'NEWA-PERP', 'perp'], // added 2026-12-25 by scripts/sync-registries.ts\n  [194, 'NEWB-PERP', 'perp'],");
-    expect(out).toContain("export const NADO_PRODUCTS_FETCHED = '2026-12-25';");
-    expect(out.indexOf('[192,')).toBeLessThan(out.indexOf('export const NLP_PRODUCT_ID'));
+    const out = appendNadoProducts(file, [{ id: 9001, symbol: 'NEWA-PERP', type: 'perp' }, { id: 9003, symbol: 'NEWB-PERP', type: 'perp' }], '2031-01-02');
+    expect(out).toContain("  [9001, 'NEWA-PERP', 'perp'], // added 2031-01-02 by scripts/sync-registries.ts\n  [9003, 'NEWB-PERP', 'perp'],");
+    expect(out).toContain("export const NADO_PRODUCTS_FETCHED = '2031-01-02';");
+    expect(out.indexOf('[9001,')).toBeLessThan(out.indexOf('export const NLP_PRODUCT_ID'));
     expect(out.split('\n').length).toBe(file.split('\n').length + 2);
   });
 

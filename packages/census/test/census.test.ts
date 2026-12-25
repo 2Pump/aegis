@@ -398,7 +398,8 @@ describe('reads after history is complete (the 41-minute full sweep of 55,070 wa
     const store = fileStore(dir);
     await runCensus({ scanPaceMs: 0, explorer: false, client: fakeChain({ head: HEAD }).client, store });
     const logs: string[] = [];
-    const paused = await runCensus({ scanPaceMs: 0, explorer: false, client: fakeChain({ head: HEAD + 5 }).client, store, full: true, budgetMs: 0, log: (m) => logs.push(m) });
+    const paused = await runCensus({ scanPaceMs: 0, explorer: false, client: fakeChain({ head: HEAD + 5 }).client, store, full: true, budgetMs: -1, log: (m) => logs.push(m) });
+    // budget already over (-1, not 0): with 0 the run could reach the check in the same millisecond and not pause
     expect(logs.some((l) => l.includes('full sweep paused'))).toBe(true);
     expect(paused.sweep).toMatchObject({ kind: 'full', complete: false });
     const logs2: string[] = [];

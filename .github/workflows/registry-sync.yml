@@ -41,13 +41,14 @@ jobs:
         run: pnpm sync:registries
 
       - name: Check everything still passes
-        if: ${{ !cancelled() && steps.sync.outputs.changed == 'true' }}
+        if: ${{ steps.sync.outputs.changed == 'true' }}
         run: |
           pnpm --filter @aegis/web build:api
           pnpm check
 
+      # only when every step above succeeded: a failed check never publishes
       - name: Publish the new markets
-        if: ${{ !cancelled() && steps.sync.outputs.changed == 'true' }}
+        if: ${{ success() && steps.sync.outputs.changed == 'true' }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -60,7 +61,13 @@ jobs:
           git push origin HEAD:main
 
       - name: Ask the owner to look at a renamed or removed market
-        if: ${{ !cancelled() && steps.sync.outputs.review == 'true' }}
+        if: ${{ always() && steps.sync.outputs.review == 'true' }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh issue create --title "Market list change needs a look ($(date -u +%F))" --body-file registry-sync.md
+
+      - name: Mark the run red if a source couldn't be checked
+        if: ${{ always() && steps.sync.outputs.problems == 'true' }}
+        run: |
+          cat registry-sync.md
+          exit 1

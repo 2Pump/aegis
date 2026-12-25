@@ -89,7 +89,7 @@ function report() {
   writeFileSync(join(root, 'registry-sync.md'), summary + '\n');
   console.log(summary);
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `changed=${changed}\nreview=${review}\nproblems=${problems.length > 0}\n`);
-  if (problems.length) process.exitCode = 1;
+  // an unreachable source doesn't stop the other venue's update; the workflow's last step marks the run red
 }
 
 main().catch((e) => {
