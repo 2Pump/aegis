@@ -23,6 +23,7 @@
     "verify:auto": "tsx scripts/verify-auto.ts",
     "alerts": "tsx scripts/alerts.ts",
     "depth": "tsx scripts/depth.ts",
+    "sync:registries": "tsx scripts/sync-registries.ts",
     "webhooks": "tsx scripts/webhooks.ts",
     "firewall": "node scripts/firewall.mjs",
     "census:delete-public": "tsx scripts/census-delete-public.ts"

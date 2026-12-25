@@ -1,0 +1,66 @@
+# Keeps the lists of Tydro assets and Nado markets current (scripts/sync-registries.ts).
+# Weekly, and by hand (Actions → registry sync → Run workflow).
+#   New markets only      → the lists are updated, every check runs, and the change is pushed to main (Vercel deploys it).
+#   Renamed/removed market → nothing is written; an issue describes it for the owner to look at.
+#   A source unreachable  → nothing is written for it; the run is red so it's noticed.
+# The repo is public, so this costs no Actions minutes.
+
+name: registry sync
+run-name: registry sync · ${{ github.event_name }}
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: registry-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: corepack enable
+        env:
+          COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+      - run: pnpm install --frozen-lockfile
+
+      - name: Compare with Aave's address book and Nado's market list
+        id: sync
+        run: pnpm sync:registries
+
+      - name: Check everything still passes
+        if: ${{ !cancelled() && steps.sync.outputs.changed == 'true' }}
+        run: |
+          pnpm --filter @aegis/web build:api
+          pnpm check
+
+      - name: Publish the new markets
+        if: ${{ !cancelled() && steps.sync.outputs.changed == 'true' }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add packages/ink-io/src/tydro-registry.ts packages/ink-io/src/nado-registry.ts apps/web/api/v1.js
+          git commit -F - <<EOF
+          Market lists: new listings from Aave's address book / Nado's market list
+
+          $(grep '^- ' registry-sync.md)
+          EOF
+          git push origin HEAD:main
+
+      - name: Ask the owner to look at a renamed or removed market
+        if: ${{ !cancelled() && steps.sync.outputs.review == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh issue create --title "Market list change needs a look ($(date -u +%F))" --body-file registry-sync.md

@@ -3,7 +3,7 @@ export { parseAddress, shortAddr, nadoSubaccount, subaccountKind, type ParsedAdd
 export { INK_CHAIN_ID, INK_DEFAULT_RPC, INK_EXPLORER, ink, makeInkClient, checkInkEndpoints, isZeroData, readHead, stableHead, type ChainHead } from './chain.js';
 export { INK_PUBLIC_RPCS, splitRpcList, maskRpc, rotatingTransport, rotatingHttp, type RotateStats } from './rotate.js';
 export { readTydro } from './tydro.js';
-export { TYDRO, TYDRO_RESERVES, TYDRO_FETCHED, TYDRO_SOURCE } from './tydro-registry.js';
+export { TYDRO, TYDRO_RESERVES, TYDRO_FETCHED, TYDRO_SOURCE, type TydroReserve } from './tydro-registry.js';
 export {
   readNado,
   parseSubaccountInfo,
@@ -57,3 +57,4 @@ export { LIQ_TOPIC, LIQ_SOURCES, decodeLiquidations, scanLiquidations, type RawL
 export { PYTH, EIP1967_IMPL_SLOT, readOracleSnapshot, readProtocolParams, type OracleSnapshot, type AggregatorRead, type ParamRead, type ParamSnapshot } from './oracles.js';
 export { readCarryPoint, blockAtTime, readGas, OP_GAS_PRICE_ORACLE, type GasRead, type CarryPoint, type TydroMarket, type NadoSpotMarket, type NadoPerpMarket } from './carry.js';
 export { readNadoPerpRefs, parseMarketLiquidity, fetchNadoBook, type NadoPerpRef, type BookLevel, type NadoBookRead, type BookFetch } from './nado-depth.js';
+export { appendNadoProducts, describe as describeRegistryDiff, diffNado, diffTydro, isEmpty as registryDiffEmpty, needsReview as registryNeedsReview, type NadoProduct, type RegistryDiff } from './registry-sync.js';
